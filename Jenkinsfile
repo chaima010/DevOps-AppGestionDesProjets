@@ -38,7 +38,3 @@ pipeline {
       sh 'docker logout'
     }
   }
-}
-'@ | Set-Content -Path .\Jenkinsfile -Encoding ascii
-
-vagrant upload .\Jenkinsfile /home/vagrant/DevOps-AppGestionDesProjets/Jenkinsfile
