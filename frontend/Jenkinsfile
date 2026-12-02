@@ -1,0 +1,60 @@
+pipeline {
+  agent any
+
+  environment {
+    DOCKERHUB    = credentials('dockerhub-credentials')
+    LOCAL_IMAGE  = "frontend-app:latest"
+    REMOTE_IMAGE = "chaimadh/frontend-app:latest"
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Docker Build') {
+      steps {
+        sh 'docker build -t $LOCAL_IMAGE ./frontend'
+      }
+    }
+
+    stage('Docker Push') {
+      steps {
+        sh 'echo $DOCKERHUB_PSW | docker login -u $DOCKERHUB_USR --password-stdin'
+        sh 'docker tag $LOCAL_IMAGE $REMOTE_IMAGE'
+        retry(3) {
+          sh 'docker push $REMOTE_IMAGE'
+        }
+      }
+    }
+
+    stage('Deploiement frontend-app') {
+      steps {
+        sh '''
+          docker stop frontend-app || true
+          docker rm frontend-app || true
+          docker pull $REMOTE_IMAGE
+          docker run -d --name frontend-app --network app-network \
+            -p 8082:80 \
+            $REMOTE_IMAGE
+        '''
+      }
+    }
+
+    stage('Verification') {
+      steps {
+        sh 'sleep 10'
+        sh 'docker ps'
+        sh 'docker logs frontend-app --tail 50'
+      }
+    }
+  }
+
+  post {
+    always {
+      sh 'docker logout || true'
+    }
+  }
+}
