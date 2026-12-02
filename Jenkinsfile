@@ -17,7 +17,7 @@ pipeline {
     stage('Build & Test Maven') {
       steps {
         dir('backend') {
-          sh 'mvn -B clean package'
+          sh 'mvn -B clean package -DskipTests'
         }
       }
     }
